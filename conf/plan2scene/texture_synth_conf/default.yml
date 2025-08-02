@@ -1,0 +1,58 @@
+cache_dataset: false
+dataset:
+  path: ./data/processed/rectified_crops
+  substances:
+  - wood
+  - plastered
+  - smalltile
+  - carpet
+device: mps
+dim: 2
+image:
+  hsv: false
+  hsv_decomp: true
+  image_res: 128
+  rgb_decomp: false
+  scale_factor: 2
+noise:
+  octaves: 8
+num_workers: 8
+system:
+  arch:
+    model_substance_classifier:
+      model_params:
+        available: true
+    model_texture_decoder:
+      model_params:
+        bias: true
+        dropout_ratio: 0.0
+        encoding: 64
+        n_blocks: 4
+        n_max_features: 128
+        non_linearity: relu
+    model_texture_encoder:
+      model_params:
+        bottleneck_size: 8
+        shape_in:
+        - - 3
+          - 128
+          - 128
+  loss_params:
+    style_loss:
+      kind: mse
+    style_weight: 1.0
+    substance_loss:
+      kind: cross_entropy
+    substance_weight: 1.0
+  optimizer_params:
+    kind: adam
+    lr: 0.0001
+    weight_decay: 0.0001
+texture:
+  e: 64
+train:
+  accumulate_grad_batches: 1
+  bs: 16
+  epochs: 3000
+  resample_count: 1
+  seed: 41127

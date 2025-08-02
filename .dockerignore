@@ -1,0 +1,45 @@
+# Ignore unnecessary files for Docker build
+.git
+.gitignore
+README.md
+README-Azure.md
+*.md
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+plan2scene_env/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+uploads/
+outputs/
+*.tmp
+*.temp
+
+# Test files (keep test_gpu.py and test_local_crops.py)
+test_device_fix.py
+test_aggressive_device_fix.py
+
+# Local development files
+activate_env.sh
+deactivate_env.sh
+setup_venv.sh

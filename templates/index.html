@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan2Scene - 3D Scene Generation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .upload-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .upload-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .upload-item {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-item:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+            transform: translateY(-2px);
+        }
+        .upload-item.dragover {
+            border-color: #667eea;
+            background: #e8f0fe;
+        }
+        .upload-item.file-uploaded {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+        .upload-icon {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .upload-item h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .upload-item p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        .file-input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .file-label {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .file-label:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+        .file-selected {
+            color: #667eea;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+        .process-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .process-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        .process-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .progress-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: none;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+        .progress-text {
+            text-align: center;
+            font-weight: 500;
+            color: #667eea;
+        }
+        .results-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .download-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .download-btn:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-processing {
+            background: #f59e0b;
+            animation: pulse 2s infinite;
+        }
+        .status-completed {
+            background: #10b981;
+        }
+        .status-error {
+            background: #ef4444;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .requirements {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .requirements h3 {
+            color: #92400e;
+            margin-bottom: 10px;
+        }
+        .requirements ul {
+            color: #92400e;
+            margin-left: 20px;
+        }
+        .requirements li {
+            margin-bottom: 5px;
+        }
+        .error-message {
+            background: #fef2f2;
+            border: 1px solid #ef4444;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: #dc2626;
+            display: none;
+        }
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            .upload-section {
+                padding: 20px;
+            }
+            .upload-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 Plan2Scene</h1>
+            <p>Transform your floorplans into photorealistic 3D scenes</p>
+        </div>
+
+        <div class="requirements">
+            <h3>📋 Required Files</h3>
+            <ul>
+                <li><strong>Scene JSON:</strong> Your floorplan in scene.json format</li>
+                <li><strong>Photo-Room CSV:</strong> Assignment of photos to rooms</li>
+                <li><strong>Surface Crops:</strong> Using local directories (data/processed/rectified_crops/floor, wall, ceiling)</li>
+            </ul>
+        </div>
+
+        <div class="error-message" id="error-message"></div>
+
+        <div class="upload-section" id="upload-section">
+            <div class="upload-grid">
+                <div class="upload-item" id="scene-upload">
+                    <div class="upload-icon">🏗️</div>
+                    <h3>Scene JSON</h3>
+                    <p>Upload your floorplan structure file</p>
+                    <input type="file" id="scene-file" class="file-input" accept=".json">
+                    <label for="scene-file" class="file-label">Choose File</label>
+                    <div class="file-selected" id="scene-selected"></div>
+                </div>
+
+                <div class="upload-item" id="photoroom-upload">
+                    <div class="upload-icon">📋</div>
+                    <h3>Photo-Room CSV</h3>
+                    <p>Photo to room assignment file</p>
+                    <input type="file" id="photoroom-file" class="file-input" accept=".csv">
+                    <label for="photoroom-file" class="file-label">Choose File</label>
+                    <div class="file-selected" id="photoroom-selected"></div>
+                </div>
+
+                <div class="upload-item" style="border-color: #10b981; background: #f0fdf4;" id="local-crops-status">
+                    <div class="upload-icon" style="color: #10b981;">📁</div>
+                    <h3>Surface Crops</h3>
+                    <p>Using local directories:</p>
+                    <div style="font-size: 0.8rem; color: #059669; margin-top: 10px;" id="crops-info">
+                        <div>Checking local directories...</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="process-btn" id="process-btn" disabled>
+                Generate 3D Scene
+            </button>
+        </div>
+
+        <div class="progress-section" id="progress-section">
+            <h3>🔄 Processing Your Scene</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text">
+                <span class="status-indicator status-processing"></span>
+                Initializing...
+            </div>
+        </div>
+
+        <div class="results-section" id="results-section">
+            <h3>✅ Processing Complete!</h3>
+            <p>Your textured 3D scene has been generated successfully.</p>
+            <br>
+            <button class="download-btn" id="download-btn">
+                📥 Download Scene.json
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentJobId = null;
+        let files = {};
+        let statusPollingInterval = null;
+
+        // File upload handlers - only for scene and photoroom files
+        const fileInputs = ['scene', 'photoroom'];
+        
+        fileInputs.forEach(type => {
+            const input = document.getElementById(`${type}-file`);
+            const selected = document.getElementById(`${type}-selected`);
+            const uploadItem = document.getElementById(`${type}-upload`);
+            
+            // File input change handler
+            input.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    files[type] = file;
+                    selected.textContent = `✓ ${file.name}`;
+                    uploadItem.classList.add('file-uploaded');
+                    checkAllFilesUploaded();
+                }
+            });
+
+            // Drag and drop handlers
+            uploadItem.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadItem.classList.add('dragover');
+            });
+
+            uploadItem.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                uploadItem.classList.remove('dragover');
+            });
+
+            uploadItem.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadItem.classList.remove('dragover');
+                
+                const droppedFiles = e.dataTransfer.files;
+                if (droppedFiles.length > 0) {
+                    const file = droppedFiles[0];
+                    
+                    // Validate file type
+                    const validExtensions = {
+                        'scene': ['.json'],
+                        'photoroom': ['.csv']
+                    };
+                    
+                    const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+                    if (validExtensions[type].includes(fileExtension)) {
+                        files[type] = file;
+                        input.files = droppedFiles; // Update the input
+                        selected.textContent = `✓ ${file.name}`;
+                        uploadItem.classList.add('file-uploaded');
+                        checkAllFilesUploaded();
+                    } else {
+                        showError(`Invalid file type for ${type}. Expected: ${validExtensions[type].join(', ')}`);
+                    }
+                }
+            });
+        });
+
+        // Check if all required files are uploaded
+        function checkAllFilesUploaded() {
+            const requiredFiles = ['scene', 'photoroom'];
+            
+            // Check required files - surface crops are now handled locally
+            const hasRequiredFiles = requiredFiles.every(type => files[type]);
+            
+            const processBtn = document.getElementById('process-btn');
+            processBtn.disabled = !hasRequiredFiles;
+        }
+
+        // Process button handler
+        document.getElementById('process-btn').addEventListener('click', function() {
+            if (Object.keys(files).length < 2) { // scene and photoroom files
+                showError('Please upload scene.json and photoroom.csv files before processing.');
+                return;
+            }
+            
+            uploadFiles();
+        });
+
+        // Upload files to server
+        async function uploadFiles() {
+            try {
+                hideError();
+                const formData = new FormData();
+                
+                // Add files to form data - only scene.json and photoroom.csv
+                if (files.scene) formData.append('scene_json', files.scene);
+                if (files.photoroom) formData.append('photoroom_csv', files.photoroom);
+                
+                // Show progress section
+                document.getElementById('upload-section').style.display = 'none';
+                document.getElementById('progress-section').style.display = 'block';
+                
+                // Upload files
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Upload failed: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+                
+                currentJobId = result.job_id;
+                startStatusPolling();
+                
+            } catch (error) {
+                showError(`Upload failed: ${error.message}`);
+                document.getElementById('upload-section').style.display = 'block';
+                document.getElementById('progress-section').style.display = 'none';
+            }
+        }
+
+        // Start polling for status updates
+        function startStatusPolling() {
+            if (statusPollingInterval) {
+                clearInterval(statusPollingInterval);
+            }
+            
+            statusPollingInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/status/${currentJobId}`);
+                    const status = await response.json();
+                    
+                    updateProgress(status);
+                    
+                    if (status.status === 'completed') {
+                        clearInterval(statusPollingInterval);
+                        showResults();
+                    } else if (status.status === 'error') {
+                        clearInterval(statusPollingInterval);
+                        showError(`Processing failed: ${status.message}`);
+                        resetToUpload();
+                    }
+                } catch (error) {
+                    console.error('Status polling error:', error);
+                }
+            }, 2000); // Poll every 2 seconds
+        }
+
+        // Update progress display
+        function updateProgress(status) {
+            const progressFill = document.getElementById('progress-fill');
+            const progressText = document.getElementById('progress-text');
+            
+            if (status.progress) {
+                progressFill.style.width = `${status.progress}%`;
+            }
+            
+            if (status.message) {
+                progressText.innerHTML = `
+                    <span class="status-indicator status-processing"></span>
+                    ${status.message}
+                `;
+            }
+        }
+
+        // Show results section
+        function showResults() {
+            document.getElementById('progress-section').style.display = 'none';
+            document.getElementById('results-section').style.display = 'block';
+            
+            // Update progress text to completed
+            const progressText = document.getElementById('progress-text');
+            progressText.innerHTML = `
+                <span class="status-indicator status-completed"></span>
+                Processing completed successfully!
+            `;
+        }
+
+        // Download button handler
+        document.getElementById('download-btn').addEventListener('click', function() {
+            if (currentJobId) {
+                window.location.href = `/download/${currentJobId}`;
+            }
+        });
+
+        // Error handling
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            
+            // Auto-hide after 10 seconds
+            setTimeout(() => {
+                hideError();
+            }, 10000);
+        }
+
+        function hideError() {
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        // Reset to upload state
+        function resetToUpload() {
+            document.getElementById('progress-section').style.display = 'none';
+            document.getElementById('results-section').style.display = 'none';
+            document.getElementById('upload-section').style.display = 'block';
+            
+            // Reset progress
+            document.getElementById('progress-fill').style.width = '0%';
+        }
+
+        // File size validation
+        function validateFileSize(file, maxSizeMB = 100) {
+            const maxSize = maxSizeMB * 1024 * 1024; // Convert to bytes
+            return file.size <= maxSize;
+        }
+
+        // Add file size validation to file inputs
+        fileInputs.forEach(type => {
+            const input = document.getElementById(`${type}-file`);
+            input.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file && !validateFileSize(file)) {
+                    showError(`File ${file.name} is too large. Maximum size is 100MB.`);
+                    input.value = ''; // Clear the input
+                    return;
+                }
+            });
+        });
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Escape key to reset
+            if (e.key === 'Escape') {
+                if (statusPollingInterval) {
+                    clearInterval(statusPollingInterval);
+                }
+                resetToUpload();
+            }
+        });
+
+        // Add visual feedback for processing states
+        function setProcessingState(isProcessing) {
+            const processBtn = document.getElementById('process-btn');
+            if (isProcessing) {
+                processBtn.textContent = 'Processing...';
+                processBtn.disabled = true;
+            } else {
+                processBtn.textContent = 'Generate 3D Scene';
+                checkAllFilesUploaded(); // Re-enable if files are ready
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Plan2Scene frontend initialized');
+            
+            // Test backend connection and update crop status
+            fetch('/test')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Backend connection test:', data);
+                    updateCropStatus(data.local_crops);
+                })
+                .catch(error => {
+                    console.error('Backend connection failed:', error);
+                    showError('Unable to connect to the processing server. Please refresh the page.');
+                    updateCropStatus(null);
+                });
+        });
+
+        // Update the local crops status display
+        function updateCropStatus(cropData) {
+            const cropsInfo = document.getElementById('crops-info');
+            const cropsStatus = document.getElementById('local-crops-status');
+            
+            if (cropData && cropData.total_files > 0) {
+                const dirs = cropData.directories;
+                cropsInfo.innerHTML = `
+                    ✓ Floor: ${dirs.floor.file_count.toLocaleString()} files<br>
+                    ✓ Wall: ${dirs.wall.file_count.toLocaleString()} files<br>
+                    ✓ Ceiling: ${dirs.ceiling.file_count.toLocaleString()} files<br>
+                    <strong>Total: ${cropData.total_files.toLocaleString()} crop files</strong>
+                `;
+                cropsStatus.style.borderColor = '#10b981';
+                cropsStatus.style.background = '#f0fdf4';
+            } else {
+                cropsInfo.innerHTML = `
+                    ⚠ Local crop directories not accessible<br>
+                    Please check data/processed/rectified_crops/
+                `;
+                cropsStatus.style.borderColor = '#f59e0b';
+                cropsStatus.style.background = '#fef3c7';
+            }
+        }
+    </script>
+</body>
+</html>
